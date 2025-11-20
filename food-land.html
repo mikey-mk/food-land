@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <!-- Improved Responsiveness Tag -->
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>FOOD LAND - Lucky Draw</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Poppins:wght@400;600;800&display=swap" rel="stylesheet">
+    
+    <style>
+        /* GLOBAL LOCKDOWN */
+        body { 
+            font-family: 'Poppins', sans-serif; 
+            -webkit-tap-highlight-color: transparent; 
+            user-select: none; 
+            -webkit-user-select: none; 
+            -moz-user-select: none;
+            -ms-user-select: none;
+            min-height: 100dvh;
+        }
+        
+        /* 3D Text Emojis */
+        .emoji-3d {
+            font-size: 80px;
+            filter: drop-shadow(0px 5px 0px rgba(0,0,0,0.2));
+            transition: transform 0.2s;
+            line-height: 1;
+        }
+        
+        .loader {
+            border: 5px solid #fff3e0;
+            border-top: 5px solid #ea580c;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 0.8s linear infinite;
+        }
+        @keyframes spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+
+        /* Live Indicator */
+        .pulse-dot {
+            width: 10px;
+            height: 10px;
+            background-color: #22c55e;
+            border-radius: 50%;
+            box-shadow: 0 0 0 rgba(34, 197, 94, 0.4);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.7); }
+            70% { box-shadow: 0 0 0 10px rgba(34, 197, 94, 0); }
+            100% { box-shadow: 0 0 0 0 rgba(34, 197, 94, 0); }
+        }
+
+        /* Animations */
+        .pop-in { animation: popIn 0.5s cubic-bezier(0.175, 0.885, 0.32, 1.275) forwards; opacity: 0; transform: scale(0.5); }
+        @keyframes popIn { to { opacity: 1; transform: scale(1); } }
+
+        .shake { animation: shake 0.5s; }
+        @keyframes shake {
+            0%, 100% { transform: translateX(0); }
+            25% { transform: translateX(-8px); }
+            75% { transform: translateX(8px); }
+        }
+
+        .float-anim { animation: float 3s ease-in-out infinite; }
+        @keyframes float {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        /* Confetti */
+        .confetti { position: absolute; width: 10px; height: 10px; animation: fall 2.5s linear infinite; opacity: 0; }
+        @keyframes fall { 
+            0% { top: -10%; opacity: 1; transform: rotate(0deg); } 
+            100% { top: 110%; opacity: 0; transform: rotate(720deg); } 
+        }
+    </style>
+</head>
+<!-- Prevent Right Click & Copy -->
+<body oncontextmenu="return false" onselectstart="return false" ondragstart="return false" class="bg-orange-50 flex items-center justify-center p-4 overflow-hidden relative">
+
+    <!-- Audio Assets -->
+    <audio id="winSound" src="https://assets.mixkit.co/active_storage/sfx/2000/2000-preview.mp3"></audio>
+    <audio id="failSound" src="https://assets.mixkit.co/active_storage/sfx/2003/2003-preview.mp3"></audio>
+
+    <!-- Confetti Background -->
+    <div id="confettiParams" class="fixed inset-0 pointer-events-none z-0 hidden"></div>
+
+    <!-- Main Card -->
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border-4 border-white z-10 relative">
+        
+        <!-- Header -->
+        <div class="bg-gradient-to-r from-orange-500 to-orange-600 p-6 text-center shadow-lg">
+            <h1 class="text-white text-4xl font-extrabold tracking-widest uppercase drop-shadow-md">FOOD LAND</h1>
+            <p class="text-orange-100 text-[10px] font-bold tracking-[0.4em] mt-1 uppercase">Taste The Luck</p>
+        </div>
+
+        <!-- VIEW 1: Login -->
+        <div id="viewLogin" class="p-8">
+            <div class="text-center mb-6">
+                <h2 class="text-2xl font-bold text-gray-800">Welcome Guest!</h2>
+                <p class="text-gray-400 text-xs mt-1">Login to spin the lucky wheel.</p>
+            </div>
+            
+            <form id="loginForm" class="space-y-4">
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-400 uppercase ml-1">Full Name</label>
+                    <input type="text" id="inputName" autocomplete="off" required class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition text-sm font-semibold text-gray-700" placeholder="Mahatab khan">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-400 uppercase ml-1">Phone Number</label>
+                    <input type="tel" id="inputPhone" autocomplete="off" required class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition text-sm font-semibold text-gray-700" placeholder="01XXXXXXXXX">
+                </div>
+
+                <div class="space-y-1">
+                    <label class="text-xs font-bold text-gray-400 uppercase ml-1">Email (Optional)</label>
+                    <input type="email" id="inputEmail" autocomplete="off" class="w-full px-4 py-3 bg-gray-50 border-2 border-gray-100 rounded-2xl focus:outline-none focus:border-orange-500 focus:bg-white transition text-sm font-semibold text-gray-700" placeholder="email@example.com">
+                </div>
+
+                <div id="errorAlert" class="hidden bg-red-50 text-red-500 text-xs p-3 rounded-xl text-center font-bold border border-red-100"></div>
+                
+                <button type="submit" class="w-full bg-gray-900 text-white py-4 rounded-2xl hover:bg-orange-600 hover:shadow-xl transform active:scale-95 transition-all duration-200 font-bold text-lg mt-2 shadow-lg">
+                    ENTER & PLAY
+                </button>
+            </form>
+        </div>
+
+        <!-- VIEW 2: Game -->
+        <div id="viewGame" class="hidden p-8 min-h-[420px] flex flex-col items-center justify-center text-center">
+            <h2 class="text-3xl font-black text-gray-800 mb-10">TAP TO OPEN</h2>
+
+            <!-- UNBREAKABLE GIFT BOX -->
+            <button id="mysteryBtn" class="group relative focus:outline-none transform transition active:scale-90 hover:scale-110 float-anim cursor-pointer p-6">
+                <div class="emoji-3d group-hover:rotate-12 text-[100px]">🎁</div>
+            </button>
+
+            <!-- Loading Animation -->
+            <div id="loadingState" class="hidden mt-6 flex flex-col items-center">
+                <div class="loader mb-3"></div>
+                <p class="text-orange-500 text-xs font-bold uppercase tracking-widest animate-pulse">Picking Prize...</p>
+            </div>
+            
+            <!-- RESTORED GREETING -->
+            <div class="mt-12">
+                <p class="text-xs text-gray-400 font-medium">
+                    Hello, <span id="displayName" class="text-orange-600 font-bold">User</span>!
+                </p>
+                <p class="text-[10px] text-gray-300">Wish you good luck</p>
+            </div>
+        </div>
+
+        <!-- VIEW 3: Result -->
+        <div id="viewResult" class="hidden p-6 min-h-[480px] flex flex-col justify-center items-center text-center relative">
+            
+            <!-- --- RESULT: WIN --- -->
+            <div id="layoutWin" class="hidden w-full flex flex-col items-center pt-4">
+                <div class="pop-in mb-4" style="animation-delay: 0s;">
+                    <div id="winIcon" class="emoji-3d text-[100px] drop-shadow-xl"></div>
+                </div>
+                
+                <h2 id="winTitle" class="text-4xl font-black text-green-500 mb-2 pop-in leading-tight" style="animation-delay: 0.1s;"></h2>
+                
+                <div class="bg-orange-50 px-8 py-4 rounded-2xl border-2 border-orange-100 mt-4 mb-6 shadow-sm pop-in w-full max-w-xs" style="animation-delay: 0.2s;">
+                    <p class="text-[10px] text-gray-400 uppercase font-bold tracking-wider mb-1">Reward Unlocked</p>
+                    <span id="winItem" class="text-xl font-extrabold text-gray-800 block leading-none pb-1"></span>
+                </div>
+            </div>
+
+            <!-- --- RESULT: FAIL --- -->
+            <div id="layoutFail" class="hidden w-full flex flex-col items-center pt-8">
+                <div class="text-[90px] mb-6 opacity-90 shake grayscale-[0.2]">😢</div>
+                
+                <h2 class="text-3xl font-black text-red-500 mb-2">SO SAD!</h2>
+                <p class="text-gray-500 text-sm mb-8 font-medium">Luck wasn't on your side today.</p>
+                
+                <div class="bg-gray-100 px-5 py-3 rounded-xl text-xs font-bold text-gray-600 border border-gray-200">
+                    Try Again In 4 Hours
+                </div>
+            </div>
+
+            <!-- LIVE VALIDATION FOOTER -->
+            <div class="w-full border-t-2 border-gray-100 pt-6 pop-in mt-auto" style="animation-delay: 0.4s;">
+                <div class="flex justify-between items-center px-2 bg-gray-50 p-3 rounded-lg mb-3">
+                    <div class="text-left">
+                        <p class="text-[10px] text-gray-400 font-bold uppercase">Ticket</p>
+                        <div id="ticketCode" class="font-mono text-xl font-black text-gray-800"></div>
+                    </div>
+                    <div class="text-right">
+                        <div class="flex items-center justify-end space-x-2">
+                            <div class="pulse-dot"></div>
+                            <span class="text-xs font-bold text-green-600 uppercase tracking-wider">Live</span>
+                        </div>
+                        <!-- 12 Hour Format Clock -->
+                        <p class="text-[11px] font-bold text-gray-600 mt-1" id="liveClock"></p>
+                    </div>
+                </div>
+
+                <div class="bg-red-100 text-red-600 text-[10px] font-bold py-2 rounded-lg animate-pulse border border-red-200">
+                     ⚠️ DO NOT CLOSE! SHOW LIVE SCREEN
+                </div>
+            </div>
+        </div>
+
+    </div>
+
+    <!-- --- LOGIC --- -->
+    <script>
+        /* 🛡️ SECURITY LAYER 🛡️ */
+        document.onkeydown = function(e) {
+            if(e.keyCode == 123) return false; // F12
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'I'.charCodeAt(0)) return false; // Ctrl+Shift+I
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'C'.charCodeAt(0)) return false; // Ctrl+Shift+C
+            if(e.ctrlKey && e.shiftKey && e.keyCode == 'J'.charCodeAt(0)) return false; // Ctrl+Shift+J
+            if(e.ctrlKey && e.keyCode == 'U'.charCodeAt(0)) return false; // Ctrl+U
+        }
+
+        // Live Clock in 12 Hour Format (AM/PM) - INSTANT
+        function updateTime() {
+            const d = new Date();
+            document.getElementById('liveClock').innerText = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', second: '2-digit', hour12: true });
+        }
+        updateTime(); // Initial Call
+        setInterval(updateTime, 1000);
+
+        /* SETTINGS */
+        const SCRIPT_URL = "https://script.google.com/macros/s/AKfycbxycZiPOske9FXMweq6oc6Rqv6m2beuAuRt-G5FIPUtdiVViyNzTXWzCtHzYV16u6li/exec";
+        const MAX_ATTEMPTS = 5;
+        const COOLDOWN = 4; 
+
+        /* EMOJIS */
+        const EMOJIS = {
+            "1 French Fry": "🍟",
+            "1 Piece Chicken Fry": "🍗",
+            "1 Drink": "🥤",
+            "1 Faluda": "🍧",
+            "1 Mini Burger": "🍔",
+            "Discount": "🎟️"
+        };
+
+        let session = {};
+
+        /* 1. INIT */
+        window.addEventListener('DOMContentLoaded', () => {
+            initConfetti();
+            const savedPhone = localStorage.getItem('active_phone');
+            if(savedPhone) {
+                try {
+                    const data = JSON.parse(localStorage.getItem(`user_${savedPhone}`));
+                    if(data && data.lastResult) {
+                        const diff = (Date.now() - data.lastTime) / (3600000);
+                        if(diff < COOLDOWN) {
+                            session = { phone: savedPhone, data: data };
+                            showResult(data.lastResult, true);
+                        }
+                    }
+                } catch(e) { localStorage.clear(); }
+            }
+        });
+
+        /* 2. LOGIN */
+        document.getElementById('loginForm').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const name = document.getElementById('inputName').value.trim();
+            const phone = document.getElementById('inputPhone').value.replace(/\D/g,'');
+            const email = document.getElementById('inputEmail').value.trim();
+
+            if(phone.length < 5) return showError("Invalid Phone Number");
+
+            let userData = JSON.parse(localStorage.getItem(`user_${phone}`)) || { count: 0, lastTime: 0, lastResult: null };
+
+            if(userData.count >= MAX_ATTEMPTS) return showError("Limit Reached (5 Times Used)");
+
+            const diff = (Date.now() - userData.lastTime) / 3600000;
+            if(userData.count > 0 && diff < COOLDOWN) {
+                if(userData.lastResult) {
+                    session = { name, phone, email, data: userData };
+                    localStorage.setItem('active_phone', phone);
+                    return showResult(userData.lastResult, true);
+                }
+                return showError(`Wait ${Math.ceil(COOLDOWN - diff)} hours.`);
+            }
+
+            session = { name, phone, email, data: userData };
+            localStorage.setItem('active_phone', phone);
+            
+            // Update Greeting
+            document.getElementById('displayName').innerText = name;
+
+            document.getElementById('viewLogin').classList.add('hidden');
+            document.getElementById('viewGame').classList.remove('hidden');
+        });
+
+        /* 3. GAME */
+        document.getElementById('mysteryBtn').addEventListener('click', () => {
+            document.getElementById('mysteryBtn').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            setTimeout(calculateWin, 1800);
+        });
+
+        function calculateWin() {
+            const r = Math.random() * 100;
+            let res = {};
+
+            // --- 50/50 LOGIC ---
+            if(r < 50) {
+                // 50% FAIL
+                res = { type: 'fail', item: null };
+            } else if(r < 75) {
+                // 25% FOOD
+                const foods = ["1 French Fry", "1 Piece Chicken Fry", "1 Drink", "1 Faluda", "1 Mini Burger"];
+                res = { type: 'win_food', item: foods[Math.floor(Math.random()*foods.length)] };
+            } else {
+                // 25% DISCOUNT
+                res = { type: 'win_disc', item: (Math.random()>0.8 ? "15% Off Bill" : "10% Off Bill") };
+            }
+
+            session.data.count++;
+            session.data.lastTime = Date.now();
+            session.data.lastResult = res;
+            localStorage.setItem(`user_${session.phone}`, JSON.stringify(session.data));
+
+            sendData(res);
+            showResult(res, false);
+        }
+
+        /* 4. RESULT */
+        function showResult(res, isSilent) {
+            document.getElementById('viewLogin').classList.add('hidden');
+            document.getElementById('viewGame').classList.add('hidden');
+            document.getElementById('viewResult').classList.remove('hidden');
+
+            const tNum = String(session.data.count).padStart(5,'0');
+            document.getElementById('ticketCode').innerText = tNum;
+
+            if(res.type === 'fail') {
+                document.getElementById('layoutWin').classList.add('hidden');
+                document.getElementById('layoutFail').classList.remove('hidden');
+                if(!isSilent) playSound('failSound');
+            } else {
+                document.getElementById('layoutFail').classList.add('hidden');
+                document.getElementById('layoutWin').classList.remove('hidden');
+                
+                const iconChar = EMOJIS[res.item] || "🎟️"; 
+                const finalIcon = (res.type === 'win_disc') ? "🎟️" : iconChar;
+                
+                document.getElementById('winIcon').innerText = finalIcon;
+                document.getElementById('winItem').innerText = res.item;
+
+                const title = document.getElementById('winTitle');
+                if(res.type === 'win_disc') {
+                    title.innerText = "DISCOUNT!";
+                    title.className = "text-4xl font-black text-blue-500 mb-2 pop-in leading-tight";
+                } else {
+                    title.innerText = "YUMMY WIN!";
+                    title.className = "text-4xl font-black text-green-500 mb-2 pop-in leading-tight";
+                }
+                
+                document.getElementById('confettiParams').classList.remove('hidden');
+                if(!isSilent) playSound('winSound');
+            }
+        }
+
+        function showError(msg) {
+            const el = document.getElementById('errorAlert');
+            el.innerText = msg;
+            el.classList.remove('hidden');
+            setTimeout(()=>el.classList.add('hidden'), 3000);
+        }
+
+        function playSound(id) {
+            document.getElementById(id).play().catch(()=>{});
+        }
+
+        function initConfetti() {
+            const c = document.getElementById('confettiParams');
+            const colors = ['#ef4444', '#3b82f6', '#10b981', '#f59e0b'];
+            for(let i=0; i<30; i++) {
+                let d = document.createElement('div');
+                d.className = 'confetti';
+                d.style.left = Math.random()*100+'%';
+                d.style.backgroundColor = colors[Math.floor(Math.random()*colors.length)];
+                d.style.animationDelay = Math.random()*2+'s';
+                c.appendChild(d);
+            }
+        }
+
+        function sendData(res) {
+            if(!SCRIPT_URL) return;
+            const fd = new FormData();
+            fd.append('name', session.name||'Revisit');
+            fd.append('phone', session.phone);
+            fd.append('email', session.email||'');
+            fd.append('prize', res.item||'Fail');
+            fd.append('status', res.type==='fail'?'LOSE':'WIN');
+            fd.append('ticket', String(session.data.count).padStart(5,'0'));
+            fetch(SCRIPT_URL, {method:'POST', body:fd}).catch(()=>{});
+        }
+    </script>
+</body>
+</html>
